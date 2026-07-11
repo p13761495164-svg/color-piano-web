@@ -86,7 +86,9 @@
   #number-toggle,
   #color-toggle {
     flex-shrink: 0;
-    padding: 7px 14px;
+    width: 46px;
+    height: 34px;
+    padding: 0;
     border-radius: 9999px;
     font-weight: 600;
     font-size: 13px;
@@ -94,12 +96,39 @@
     background: #fff;
     color: #000;
     cursor: pointer;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
   }
   #number-toggle.active,
   #color-toggle.active {
     background: #000;
     color: #fff;
     border-color: #000;
+  }
+  .toggle-icon {
+    width: 27px;
+    height: 21px;
+    display: block;
+  }
+  .toggle-icon * {
+    vector-effect: non-scaling-stroke;
+  }
+  .toggle-key-outline,
+  .toggle-key-divider,
+  .toggle-key-number,
+  .toggle-key-stripe {
+    stroke: currentColor;
+  }
+  .toggle-key-fill {
+    fill: none;
+  }
+  .toggle-key-shade {
+    fill: #d1d5db;
+  }
+  #number-toggle.active .toggle-key-shade,
+  #color-toggle.active .toggle-key-shade {
+    fill: #6b7280;
   }
 
   /* ── 钢琴区域 ── */
@@ -228,8 +257,23 @@
   <div id="key-selector">
     <div id="key-selector-inner"></div>
   </div>
-  <button id="number-toggle" type="button" aria-pressed="false">数字</button>
-  <button id="color-toggle" type="button" aria-pressed="false">色彩</button>
+  <button id="number-toggle" type="button" aria-pressed="false" aria-label="Show scale degree numbers" title="Show scale degree numbers">
+    <svg class="toggle-icon" viewBox="0 0 54 42" aria-hidden="true">
+      <rect class="toggle-key-fill toggle-key-outline" x="5" y="4" width="44" height="34" rx="6" stroke-width="3"/>
+      <path class="toggle-key-divider" d="M19 4v34M35 4v34" fill="none" stroke-width="2.5"/>
+      <text class="toggle-key-number" x="13" y="28" font-size="13" font-weight="800" text-anchor="middle" fill="currentColor" stroke="none">1</text>
+      <text class="toggle-key-number" x="27" y="28" font-size="13" font-weight="800" text-anchor="middle" fill="currentColor" stroke="none">2</text>
+      <text class="toggle-key-number" x="41" y="28" font-size="13" font-weight="800" text-anchor="middle" fill="currentColor" stroke="none">3</text>
+    </svg>
+  </button>
+  <button id="color-toggle" type="button" aria-pressed="false" aria-label="Show scale degree colors" title="Show scale degree colors">
+    <svg class="toggle-icon" viewBox="0 0 54 42" aria-hidden="true">
+      <rect class="toggle-key-fill toggle-key-outline" x="5" y="4" width="44" height="34" rx="6" stroke-width="3"/>
+      <path class="toggle-key-shade" d="M7 36L19 6h13L20 36Z"/>
+      <path class="toggle-key-shade" d="M29 36L41 6h7v16l-6 14Z"/>
+      <path class="toggle-key-stripe" d="M11 34L23 8M27 34L39 8M38 34L47 15" fill="none" stroke-width="3" stroke-linecap="round"/>
+    </svg>
+  </button>
 </div>
 
 <!-- 钢琴区域 -->
