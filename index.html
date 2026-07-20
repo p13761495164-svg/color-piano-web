@@ -581,12 +581,27 @@ buildKeyboard();
 updateNotationLabels();
 
 // 滚动到中央C（C4 = MIDI 60）居中
-(function scrollToMiddleC() {
+function centerMiddleC() {
   const c4Idx = whiteKeys.findIndex(k => k.midi === 60);
   if (c4Idx === -1) return;
   const keyCenter = PAD + c4Idx * WHITE_KEY_W + WHITE_KEY_W / 2;
-  kbScroll.scrollLeft = keyCenter - kbScroll.clientWidth / 2;
-})();
+  kbScroll.scrollLeft = Math.max(0, keyCenter - kbScroll.clientWidth / 2);
+}
+
+function scheduleMiddleCCentering() {
+  requestAnimationFrame(() => {
+    centerMiddleC();
+    requestAnimationFrame(centerMiddleC);
+  });
+}
+
+scheduleMiddleCCentering();
+window.addEventListener("load", scheduleMiddleCCentering);
+window.addEventListener("resize", scheduleMiddleCCentering);
+window.addEventListener("orientationchange", scheduleMiddleCCentering);
+if (window.visualViewport) {
+  window.visualViewport.addEventListener("resize", scheduleMiddleCCentering);
+}
 
 if ("serviceWorker" in navigator) {
   window.addEventListener("load", () => {
