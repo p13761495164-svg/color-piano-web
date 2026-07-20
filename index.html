@@ -181,6 +181,20 @@
     color: #000;
     pointer-events: none;
   }
+  .c-label {
+    position: absolute;
+    top: 16px;
+    left: 50%;
+    transform: translateX(-50%);
+    font-weight: 700;
+    font-size: 12px;
+    color: #8a8a8a;
+    pointer-events: none;
+    z-index: 2;
+  }
+  .c-label.middle-c {
+    color: #d32f2f;
+  }
 
   /* 黑键 */
   .bkey {
@@ -409,6 +423,14 @@ function buildKeyboard() {
     num.className = "note-num";
     num.id = "n" + key.midi;
     el.appendChild(num);
+
+    if (key.pc === 0) {
+      const cLabel = document.createElement("span");
+      cLabel.className = "c-label" + (key.midi === 60 ? " middle-c" : "");
+      cLabel.textContent = "C" + (Math.floor(key.midi / 12) - 1);
+      el.appendChild(cLabel);
+    }
+
     inner.appendChild(el);
   });
 
