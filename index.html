@@ -493,6 +493,7 @@ const pressed    = new Set();  // 当前按下的 midi
 const noteTimeline = document.getElementById("note-timeline");
 const activeNoteRecords = new Map();
 let noteRecordSequence = 0;
+let noteReferenceMidi = null;
 let noteReferenceOctave = null;
 document.getElementById("visible-key-count").textContent = visibleWhiteKeyCount + " 键";
 
@@ -517,8 +518,9 @@ function scaleDegreeLabel(midi) {
   return ["1", "♭2", "2", "♭3", "3", "4", "♯4", "5", "♭6", "6", "♭7", "7"][normalized];
 }
 
-function midiOctave(midi) {
-  return Math.floor(midi / 12) - 1;
+function scaleOctave(midi) {
+  // Octave boundaries follow the selected tonic, not the C keys.
+  return Math.floor((midi - selectedRoot) / 12);
 }
 
 function buildNoteLabel(midi) {
@@ -538,6 +540,16 @@ function buildNoteLabel(midi) {
   return label;
 }
 
+function refreshRecordedNoteLabels() {
+  if (noteReferenceMidi === null) return;
+  noteReferenceOctave = scaleOctave(noteReferenceMidi);
+  noteTimeline.querySelectorAll(".note-event").forEach((event) => {
+    const midi = Number(event.dataset.midi);
+    const oldLabel = event.querySelector(".note-event-label");
+    if (oldLabel && Number.isFinite(midi)) oldLabel.replaceWith(buildNoteLabel(midi));
+  });
+}
+
 function noteDurationWidth(durationMs) {
   return Math.min(150, Math.max(14, 14 + durationMs * 0.06));
 }
@@ -550,10 +562,14 @@ function updateNoteRecordWidth(record, now = performance.now()) {
 
 function startNoteRecord(midi) {
   finishNoteRecord(midi);
-  if (noteReferenceOctave === null) noteReferenceOctave = midiOctave(midi);
+  if (noteReferenceMidi === null) {
+    noteReferenceMidi = midi;
+    noteReferenceOctave = scaleOctave(midi);
+  }
   const event = document.createElement("div");
   event.className = "note-event active";
   event.dataset.sequence = String(++noteRecordSequence);
+  event.dataset.midi = String(midi);
   const label = buildNoteLabel(midi);
   const bar = document.createElement("span");
   bar.className = "note-event-bar";
@@ -583,6 +599,7 @@ function updateActiveNoteRecords() {
 document.getElementById("clear-notes").addEventListener("click", () => {
   activeNoteRecords.clear();
   noteTimeline.replaceChildren();
+  noteReferenceMidi = null;
   noteReferenceOctave = null;
 });
 
@@ -863,6 +880,7 @@ function buildKeySelector() {
       selectedRoot = i;
       savePreference(ROOT_STORAGE_KEY, selectedRoot);
       updateNotationLabels();
+      refreshRecordedNoteLabels();
     });
     inner.appendChild(btn);
   });
