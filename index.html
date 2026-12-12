@@ -258,6 +258,10 @@
     min-height: 200px;
   }
 
+  @media (orientation: portrait) {
+    #kb-inner { min-height: 0; }
+  }
+
   /* 白键 */
   .wkey {
     position: absolute;
@@ -682,7 +686,9 @@ function buildKeyboard() {
     el.dataset.midi = key.midi;
     el.style.left   = (PAD + prevWIdx * WHITE_KEY_W + WHITE_KEY_W - Math.floor(BLACK_KEY_W / 2)) + "px";
     el.style.width  = BLACK_KEY_W + "px";
-    el.style.height = "calc((100% - 8px) * 0.6)";
+    // Match 60% of the white key's usable height (parent height minus 8px).
+    // Keep this as percentage-minus-pixels for Safari compatibility.
+    el.style.height = "calc(60% - 4.8px)";
     el.style.pointerEvents = "none";   // 容器接管事件
 
     const num = document.createElement("span");
