@@ -137,8 +137,8 @@
 
   @media (orientation: portrait) {
     #kb-scroll {
-      flex: 0 0 16.5%;
-      height: 16.5%;
+      flex: 0 0 24.75%;
+      height: 24.75%;
       min-height: 0;
     }
     #kb-inner { min-height: 0; }
@@ -246,8 +246,8 @@
 
   @media (orientation: portrait) {
     #kb-scroll {
-      flex: 0 0 16.5%;
-      height: 16.5%;
+      flex: 0 0 24.75%;
+      height: 24.75%;
     }
   }
 
@@ -664,7 +664,7 @@ function buildKeyboard() {
     el.dataset.midi = key.midi;
     el.style.left   = (PAD + prevWIdx * WHITE_KEY_W + WHITE_KEY_W - Math.floor(BLACK_KEY_W / 2)) + "px";
     el.style.width  = BLACK_KEY_W + "px";
-    el.style.height = "60%";
+    el.style.height = "calc((100% - 8px) / 2)";
     el.style.pointerEvents = "none";   // 容器接管事件
 
     const num = document.createElement("span");
@@ -694,9 +694,9 @@ function getMidiAtPoint(x, y) {
     const prevWIdx = whiteKeys.findIndex(w => w.midi === key.midi - 1);
     if (prevWIdx === -1) continue;
     const kLeft = prevWIdx * WHITE_KEY_W + WHITE_KEY_W - Math.floor(BLACK_KEY_W / 2);
-    const kH    = innerH * 0.6;
+    const kH    = (innerH - 8) * 0.5;
     if (localX >= kLeft && localX <= kLeft + BLACK_KEY_W &&
-        localY >= 16    && localY <= 16 + kH) {
+        localY >= 8     && localY <= 8 + kH) {
       return key.midi;
     }
   }
