@@ -131,14 +131,43 @@
   #note-panel {
     display: none;
   }
+  #keyboard-controls {
+    display: none;
+  }
 
   @media (orientation: portrait) {
     #kb-scroll {
-      flex: 0 0 33%;
-      height: 33%;
+      flex: 0 0 16.5%;
+      height: 16.5%;
       min-height: 0;
     }
     #kb-inner { min-height: 0; }
+    #keyboard-controls {
+      display: flex;
+      flex: 0 0 28px;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      background: #fff;
+      border-bottom: 1px solid #e5e7eb;
+    }
+    #keyboard-controls button {
+      width: 24px;
+      height: 22px;
+      padding: 0;
+      border: 1px solid #d1d5db;
+      border-radius: 999px;
+      background: #fff;
+      color: #555;
+      font-size: 16px;
+      line-height: 18px;
+    }
+    #visible-key-count {
+      min-width: 42px;
+      color: #666;
+      font-size: 11px;
+      text-align: center;
+    }
     #note-panel {
       position: relative;
       display: flex;
@@ -169,7 +198,7 @@
     }
     .note-event {
       display: inline-flex;
-      min-width: 28px;
+      min-width: 14px;
       height: 34px;
       flex-direction: column;
       align-items: center;
@@ -181,7 +210,7 @@
     .note-event-label { height: 15px; line-height: 15px; }
     .note-event-bar {
       height: 13px;
-      min-width: 28px;
+      min-width: 14px;
       border-radius: 4px;
       background: #c79a63;
       box-shadow: inset 0 -1px 0 rgb(100 60 20 / 18%);
@@ -348,6 +377,11 @@
   <div id="kb-scroll">
     <div id="kb-inner"></div>
   </div>
+  <div id="keyboard-controls" aria-label="Adjust visible piano keys">
+    <button id="decrease-key-count" type="button" aria-label="Show fewer keys">−</button>
+    <span id="visible-key-count">14 键</span>
+    <button id="increase-key-count" type="button" aria-label="Show more keys">＋</button>
+  </div>
   <section id="note-panel" aria-label="Played notes">
     <div id="note-panel-title">首调记录</div>
     <div id="note-timeline"></div>
@@ -383,6 +417,7 @@ let kbWidth      = whiteKeys.length * WHITE_KEY_W;
 let selectedRoot = 0;          // 当前调式根音（0=C）
 let scaleDegrees = new Map();  // pitchClass → 1~7
 let audioCtx     = null;
+let visibleWhiteKeyCount = 14;
 const oscMap     = new Map();  // midi → {osc, gain}
 const pressed    = new Set();  // 当前按下的 midi
 const noteTimeline = document.getElementById("note-timeline");
@@ -394,9 +429,14 @@ function isPortraitLayout() {
 }
 
 function updateKeyboardMetrics() {
-  const scale = isPortraitLayout() ? 0.5 : 1;
-  WHITE_KEY_W = 56 * scale;
-  BLACK_KEY_W = 43 * scale;
+  if (isPortraitLayout()) {
+    const availableWidth = Math.max(240, kbScroll.clientWidth - PAD * 2);
+    WHITE_KEY_W = availableWidth / visibleWhiteKeyCount;
+    BLACK_KEY_W = WHITE_KEY_W * (43 / 56);
+  } else {
+    WHITE_KEY_W = 56;
+    BLACK_KEY_W = 43;
+  }
   kbWidth = whiteKeys.length * WHITE_KEY_W;
 }
 
@@ -406,7 +446,7 @@ function scaleDegreeLabel(midi) {
 }
 
 function noteDurationWidth(durationMs) {
-  return Math.min(180, Math.max(28, 28 + durationMs * 0.12));
+  return Math.min(150, Math.max(14, 14 + durationMs * 0.06));
 }
 
 function updateNoteRecordWidth(record, now = performance.now()) {
@@ -451,6 +491,23 @@ function updateActiveNoteRecords() {
 document.getElementById("clear-notes").addEventListener("click", () => {
   activeNoteRecords.clear();
   noteTimeline.replaceChildren();
+});
+
+function setVisibleWhiteKeyCount(nextCount) {
+  visibleWhiteKeyCount = Math.max(7, Math.min(21, nextCount));
+  document.getElementById("visible-key-count").textContent = visibleWhiteKeyCount + " 键";
+  updateKeyboardMetrics();
+  buildKeyboard();
+  updateNotationLabels();
+  scheduleMiddleCCentering();
+}
+
+document.getElementById("decrease-key-count").addEventListener("click", () => {
+  setVisibleWhiteKeyCount(visibleWhiteKeyCount - 1);
+});
+
+document.getElementById("increase-key-count").addEventListener("click", () => {
+  setVisibleWhiteKeyCount(visibleWhiteKeyCount + 1);
 });
 
 // ── Web Audio ─────────────────────────────────────────────
@@ -746,15 +803,15 @@ function scheduleMiddleCCentering() {
 }
 
 scheduleMiddleCCentering();
-window.addEventListener("load", scheduleMiddleCCentering);
-window.addEventListener("resize", scheduleMiddleCCentering);
-window.addEventListener("orientationchange", scheduleMiddleCCentering);
-window.addEventListener("orientationchange", () => {
+function refreshKeyboardLayout() {
   updateKeyboardMetrics();
   buildKeyboard();
   updateNotationLabels();
   scheduleMiddleCCentering();
-});
+}
+window.addEventListener("load", refreshKeyboardLayout);
+window.addEventListener("resize", refreshKeyboardLayout);
+window.addEventListener("orientationchange", refreshKeyboardLayout);
 if (window.visualViewport) {
   window.visualViewport.addEventListener("resize", scheduleMiddleCCentering);
 }
