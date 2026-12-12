@@ -526,7 +526,7 @@ function scaleOctave(midi) {
 function buildNoteLabel(midi) {
   const label = document.createElement("span");
   label.className = "note-event-label";
-  const octaveDelta = midiOctave(midi) - noteReferenceOctave;
+  const octaveDelta = scaleOctave(midi) - noteReferenceOctave;
   const marks = "•".repeat(Math.min(3, Math.abs(octaveDelta)));
   const above = document.createElement("span");
   above.className = "octave-mark" + (octaveDelta > 0 ? "" : " empty");
