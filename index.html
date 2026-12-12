@@ -142,14 +142,16 @@
       min-height: 0;
     }
     #kb-inner { min-height: 0; }
+    #note-panel-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      flex: 0 0 28px;
+    }
     #keyboard-controls {
       display: flex;
-      flex: 0 0 28px;
       align-items: center;
-      justify-content: center;
       gap: 8px;
-      background: #fff;
-      border-bottom: 1px solid #e5e7eb;
     }
     #keyboard-controls button {
       width: 24px;
@@ -241,6 +243,13 @@
     background: #fff;
   }
   #kb-scroll::-webkit-scrollbar { display: none; }
+
+  @media (orientation: portrait) {
+    #kb-scroll {
+      flex: 0 0 16.5%;
+      height: 16.5%;
+    }
+  }
 
   /* 键盘内层 */
   #kb-inner {
@@ -377,13 +386,15 @@
   <div id="kb-scroll">
     <div id="kb-inner"></div>
   </div>
-  <div id="keyboard-controls" aria-label="Adjust visible piano keys">
-    <button id="decrease-key-count" type="button" aria-label="Show fewer keys">−</button>
-    <span id="visible-key-count">14 键</span>
-    <button id="increase-key-count" type="button" aria-label="Show more keys">＋</button>
-  </div>
   <section id="note-panel" aria-label="Played notes">
-    <div id="note-panel-title">首调记录</div>
+    <div id="note-panel-header">
+      <div id="note-panel-title">首调记录</div>
+      <div id="keyboard-controls" aria-label="Adjust visible piano keys">
+        <button id="decrease-key-count" type="button" aria-label="Show fewer keys">−</button>
+        <span id="visible-key-count">14 键</span>
+        <button id="increase-key-count" type="button" aria-label="Show more keys">＋</button>
+      </div>
+    </div>
     <div id="note-timeline"></div>
     <button id="clear-notes" type="button">清空</button>
   </section>
