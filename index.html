@@ -261,8 +261,8 @@
   /* 白键 */
   .wkey {
     position: absolute;
-    top: 8px;
-    bottom: 0;
+    top: 4px;
+    bottom: 4px;
     background: #fff;
     border: 1.5px solid #000;
     border-radius: 0 0 6px 6px;
@@ -295,7 +295,7 @@
   }
   .c-label {
     position: absolute;
-    bottom: 12px;
+    bottom: 10px;
     left: 50%;
     transform: translateX(-50%);
     font-weight: 700;
@@ -308,13 +308,13 @@
     color: #d32f2f;
   }
   body.show-numbers .c-label {
-    bottom: 28px;
+    bottom: 26px;
   }
 
   /* 黑键 */
   .bkey {
     position: absolute;
-    top: 8px;
+    top: 4px;
     background: #000;
     border: 1.5px solid #000;
     border-radius: 0 0 5px 5px;
@@ -664,7 +664,7 @@ function buildKeyboard() {
     el.dataset.midi = key.midi;
     el.style.left   = (PAD + prevWIdx * WHITE_KEY_W + WHITE_KEY_W - Math.floor(BLACK_KEY_W / 2)) + "px";
     el.style.width  = BLACK_KEY_W + "px";
-    el.style.height = "calc((100% - 8px) / 2)";
+    el.style.height = "calc((100% - 8px) * 0.6)";
     el.style.pointerEvents = "none";   // 容器接管事件
 
     const num = document.createElement("span");
@@ -694,9 +694,9 @@ function getMidiAtPoint(x, y) {
     const prevWIdx = whiteKeys.findIndex(w => w.midi === key.midi - 1);
     if (prevWIdx === -1) continue;
     const kLeft = prevWIdx * WHITE_KEY_W + WHITE_KEY_W - Math.floor(BLACK_KEY_W / 2);
-    const kH    = (innerH - 8) * 0.5;
+    const kH    = (innerH - 8) * 0.6;
     if (localX >= kLeft && localX <= kLeft + BLACK_KEY_W &&
-        localY >= 8     && localY <= 8 + kH) {
+        localY >= 4     && localY <= 4 + kH) {
       return key.midi;
     }
   }
