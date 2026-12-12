@@ -265,6 +265,7 @@
     bottom: 4px;
     background: #fff;
     border: 1.5px solid #000;
+    border-bottom: 1.5px solid #000;
     border-radius: 0 0 6px 6px;
     box-shadow: 0 4px 0 rgba(0,0,0,0.2);
     cursor: pointer;
@@ -280,6 +281,7 @@
   .wkey.in-scale {
     background: #fffbe6;
     border-color: #d4a017;
+    border-bottom-color: #d4a017;
   }
   .wkey.pressed {
     background: #f5c842 !important;
@@ -428,12 +430,23 @@ let kbWidth      = whiteKeys.length * WHITE_KEY_W;
 let selectedRoot = 0;          // 当前调式根音（0=C）
 let scaleDegrees = new Map();  // pitchClass → 1~7
 let audioCtx     = null;
-let visibleWhiteKeyCount = 14;
+const KEY_COUNT_STORAGE_KEY = "color-piano-visible-white-key-count";
+function loadVisibleWhiteKeyCount() {
+  try {
+    const saved = Number.parseInt(localStorage.getItem(KEY_COUNT_STORAGE_KEY), 10);
+    if (Number.isFinite(saved)) return Math.max(7, Math.min(21, saved));
+  } catch (_) {
+    // Some private browsing modes can disable localStorage.
+  }
+  return 14;
+}
+let visibleWhiteKeyCount = loadVisibleWhiteKeyCount();
 const oscMap     = new Map();  // midi → {osc, gain}
 const pressed    = new Set();  // 当前按下的 midi
 const noteTimeline = document.getElementById("note-timeline");
 const activeNoteRecords = new Map();
 let noteRecordSequence = 0;
+document.getElementById("visible-key-count").textContent = visibleWhiteKeyCount + " 键";
 
 function isPortraitLayout() {
   return window.matchMedia("(orientation: portrait)").matches;
@@ -506,6 +519,11 @@ document.getElementById("clear-notes").addEventListener("click", () => {
 
 function setVisibleWhiteKeyCount(nextCount) {
   visibleWhiteKeyCount = Math.max(7, Math.min(21, nextCount));
+  try {
+    localStorage.setItem(KEY_COUNT_STORAGE_KEY, String(visibleWhiteKeyCount));
+  } catch (_) {
+    // Keep the control usable when storage is unavailable.
+  }
   document.getElementById("visible-key-count").textContent = visibleWhiteKeyCount + " 键";
   updateKeyboardMetrics();
   buildKeyboard();
