@@ -201,7 +201,7 @@
     .note-event {
       display: inline-flex;
       min-width: 14px;
-      height: 34px;
+      height: 42px;
       flex-direction: column;
       align-items: center;
       justify-content: flex-end;
@@ -209,7 +209,23 @@
       font-size: 12px;
       font-weight: 700;
     }
-    .note-event-label { height: 15px; line-height: 15px; }
+    .note-event-label {
+      display: flex;
+      height: 23px;
+      min-width: 14px;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      line-height: 12px;
+    }
+    .octave-mark {
+      height: 8px;
+      color: #777;
+      font-size: 8px;
+      line-height: 8px;
+      letter-spacing: -1px;
+    }
+    .octave-mark.empty { visibility: hidden; }
     .note-event-bar {
       height: 13px;
       min-width: 14px;
@@ -477,6 +493,7 @@ const pressed    = new Set();  // 当前按下的 midi
 const noteTimeline = document.getElementById("note-timeline");
 const activeNoteRecords = new Map();
 let noteRecordSequence = 0;
+let noteReferenceOctave = null;
 document.getElementById("visible-key-count").textContent = visibleWhiteKeyCount + " 键";
 
 function isPortraitLayout() {
@@ -500,6 +517,27 @@ function scaleDegreeLabel(midi) {
   return ["1", "♭2", "2", "♭3", "3", "4", "♯4", "5", "♭6", "6", "♭7", "7"][normalized];
 }
 
+function midiOctave(midi) {
+  return Math.floor(midi / 12) - 1;
+}
+
+function buildNoteLabel(midi) {
+  const label = document.createElement("span");
+  label.className = "note-event-label";
+  const octaveDelta = midiOctave(midi) - noteReferenceOctave;
+  const marks = "•".repeat(Math.min(3, Math.abs(octaveDelta)));
+  const above = document.createElement("span");
+  above.className = "octave-mark" + (octaveDelta > 0 ? "" : " empty");
+  above.textContent = octaveDelta > 0 ? marks : "•";
+  const number = document.createElement("span");
+  number.textContent = scaleDegreeLabel(midi);
+  const below = document.createElement("span");
+  below.className = "octave-mark" + (octaveDelta < 0 ? "" : " empty");
+  below.textContent = octaveDelta < 0 ? marks : "•";
+  label.append(above, number, below);
+  return label;
+}
+
 function noteDurationWidth(durationMs) {
   return Math.min(150, Math.max(14, 14 + durationMs * 0.06));
 }
@@ -512,12 +550,11 @@ function updateNoteRecordWidth(record, now = performance.now()) {
 
 function startNoteRecord(midi) {
   finishNoteRecord(midi);
+  if (noteReferenceOctave === null) noteReferenceOctave = midiOctave(midi);
   const event = document.createElement("div");
   event.className = "note-event active";
   event.dataset.sequence = String(++noteRecordSequence);
-  const label = document.createElement("span");
-  label.className = "note-event-label";
-  label.textContent = scaleDegreeLabel(midi);
+  const label = buildNoteLabel(midi);
   const bar = document.createElement("span");
   bar.className = "note-event-bar";
   event.append(label, bar);
@@ -546,6 +583,7 @@ function updateActiveNoteRecords() {
 document.getElementById("clear-notes").addEventListener("click", () => {
   activeNoteRecords.clear();
   noteTimeline.replaceChildren();
+  noteReferenceOctave = null;
 });
 
 function setVisibleWhiteKeyCount(nextCount) {
