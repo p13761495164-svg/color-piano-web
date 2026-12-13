@@ -83,8 +83,11 @@
     border-color: #000;
   }
 
-  #number-toggle,
-  #color-toggle {
+  #settings-menu {
+    position: relative;
+    flex-shrink: 0;
+  }
+  #settings-toggle {
     flex-shrink: 0;
     padding: 7px 15px;
     border-radius: 9999px;
@@ -100,12 +103,45 @@
     transition: all 0.15s;
     white-space: nowrap;
   }
-  #number-toggle.active,
-  #color-toggle.active {
+  #settings-toggle.active,
+  .settings-panel .active {
     background: #000;
     color: #fff;
     border-color: #000;
   }
+  .settings-panel {
+    position: absolute;
+    top: calc(100% + 7px);
+    right: 0;
+    z-index: 30;
+    display: none;
+    min-width: 154px;
+    padding: 6px;
+    flex-direction: column;
+    gap: 4px;
+    border: 1px solid #d1d5db;
+    border-radius: 12px;
+    background: #fff;
+    box-shadow: 0 8px 24px rgb(0 0 0 / 12%);
+  }
+  body.settings-open .settings-panel { display: flex; }
+  .settings-item {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    width: 100%;
+    padding: 7px 9px;
+    border: 1px solid transparent;
+    border-radius: 8px;
+    background: #fff;
+    color: #333;
+    font-size: 12px;
+    line-height: 16px;
+    text-align: left;
+  }
+  .settings-item.active { background: #000; color: #fff; }
+  .settings-item .settings-state { opacity: 0.65; font-size: 11px; }
   .toggle-mark {
     display: inline-block;
     font-size: 13px;
@@ -117,6 +153,8 @@
     font-size: 13px;
     letter-spacing: 0;
   }
+
+  #landscape-caption { display: none; }
 
   /* ── 钢琴区域 ── */
   #piano-area {
@@ -247,6 +285,54 @@
       font-size: 11px;
       line-height: 16px;
     }
+  }
+
+  @media (orientation: landscape) {
+    body.show-landscape-caption #landscape-caption {
+      display: block;
+      flex: 0 0 56px;
+      position: relative;
+      overflow: hidden;
+      border-bottom: 1px solid #e5e7eb;
+      background: #fafafa;
+    }
+    #caption-track {
+      position: relative;
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+    }
+    .caption-note {
+      position: absolute;
+      top: 6px;
+      display: flex;
+      height: 44px;
+      flex-direction: column;
+      align-items: center;
+      justify-content: flex-end;
+      color: #333;
+      font-size: 12px;
+      font-weight: 700;
+      pointer-events: none;
+      will-change: transform;
+    }
+    .caption-note .note-event-label {
+      display: flex;
+      height: 23px;
+      min-width: 14px;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      line-height: 12px;
+    }
+    .caption-note-bar {
+      height: 13px;
+      min-width: 14px;
+      border-radius: 4px;
+      background: #c79a63;
+      box-shadow: inset 0 -1px 0 rgb(100 60 20 / 18%);
+    }
+    .caption-note.active .caption-note-bar { background: #a86d35; }
   }
 
   /* 键盘滚动容器 */
@@ -395,16 +481,29 @@
   <div id="key-selector">
     <div id="key-selector-inner"></div>
   </div>
-  <button id="number-toggle" type="button" aria-pressed="false" aria-label="Show scale degree numbers" title="Show scale degree numbers">
-    <span class="toggle-mark" aria-hidden="true">123</span>
-  </button>
-  <button id="color-toggle" type="button" aria-pressed="false" aria-label="Show scale degree colors" title="Show scale degree colors">
-    <span class="toggle-mark color-mark" aria-hidden="true">color</span>
-  </button>
+  <div id="settings-menu">
+    <button id="settings-toggle" type="button" aria-expanded="false" aria-label="Open display menu" title="Display menu">
+      <span aria-hidden="true">☷</span>
+    </button>
+    <div class="settings-panel" role="menu">
+      <button id="number-toggle" class="settings-item" type="button" role="menuitemcheckbox" aria-pressed="false">
+        <span>123</span><span class="settings-state">关</span>
+      </button>
+      <button id="color-toggle" class="settings-item" type="button" role="menuitemcheckbox" aria-pressed="false">
+        <span>色彩</span><span class="settings-state">关</span>
+      </button>
+      <button id="caption-toggle" class="settings-item" type="button" role="menuitemcheckbox" aria-pressed="false">
+        <span>横屏字幕</span><span class="settings-state">关</span>
+      </button>
+    </div>
+  </div>
 </div>
 
 <!-- 钢琴区域 -->
 <div id="piano-area">
+  <section id="landscape-caption" aria-label="Scrolling note captions">
+    <div id="caption-track"></div>
+  </section>
   <div id="kb-scroll">
     <div id="kb-inner"></div>
   </div>
@@ -450,6 +549,7 @@ let kbWidth      = whiteKeys.length * WHITE_KEY_W;
 const ROOT_STORAGE_KEY = "color-piano-selected-root";
 const NUMBER_STORAGE_KEY = "color-piano-show-numbers";
 const COLOR_STORAGE_KEY = "color-piano-show-colors";
+const CAPTION_STORAGE_KEY = "color-piano-show-landscape-caption";
 function loadStoredNumber(key, fallback) {
   try {
     const value = Number.parseInt(localStorage.getItem(key), 10);
@@ -491,7 +591,9 @@ let visibleWhiteKeyCount = loadVisibleWhiteKeyCount();
 const oscMap     = new Map();  // midi → {osc, gain}
 const pressed    = new Set();  // 当前按下的 midi
 const noteTimeline = document.getElementById("note-timeline");
+const captionTrack = document.getElementById("caption-track");
 const activeNoteRecords = new Map();
+const captionEvents = new Set();
 let noteRecordSequence = 0;
 let noteReferenceMidi = null;
 let noteReferenceOctave = null;
@@ -540,6 +642,43 @@ function buildNoteLabel(midi) {
   return label;
 }
 
+function addCaptionNote(midi) {
+  if (!loadStoredBoolean(CAPTION_STORAGE_KEY) || isPortraitLayout()) return null;
+  const event = document.createElement("div");
+  event.className = "caption-note active";
+  event.dataset.midi = String(midi);
+  event.append(buildNoteLabel(midi));
+  const bar = document.createElement("span");
+  bar.className = "caption-note-bar";
+  event.append(bar);
+  captionTrack.appendChild(event);
+  const caption = { startedAt: performance.now(), endedAt: null, event, bar, midi };
+  captionEvents.add(caption);
+  return caption;
+}
+
+function clearCaptionNotes() {
+  captionEvents.clear();
+  captionTrack.replaceChildren();
+}
+
+function updateCaptionNotes(now = performance.now()) {
+  const trackWidth = captionTrack.clientWidth;
+  captionEvents.forEach((caption) => {
+    const duration = (caption.endedAt ?? now) - caption.startedAt;
+    const width = noteDurationWidth(duration);
+    caption.event.style.width = width + "px";
+    caption.bar.style.width = "100%";
+    const x = trackWidth - (now - caption.startedAt) * 0.09;
+    caption.event.style.transform = `translate3d(${x}px, 0, 0)`;
+    if (caption.endedAt !== null && x + width < 0) {
+      caption.event.remove();
+      captionEvents.delete(caption);
+    }
+  });
+  window.requestAnimationFrame(updateCaptionNotes);
+}
+
 function refreshRecordedNoteLabels() {
   if (noteReferenceMidi === null) return;
   noteReferenceOctave = scaleOctave(noteReferenceMidi);
@@ -547,6 +686,10 @@ function refreshRecordedNoteLabels() {
     const midi = Number(event.dataset.midi);
     const oldLabel = event.querySelector(".note-event-label");
     if (oldLabel && Number.isFinite(midi)) oldLabel.replaceWith(buildNoteLabel(midi));
+  });
+  captionEvents.forEach((caption) => {
+    const oldLabel = caption.event.querySelector(".note-event-label");
+    if (oldLabel) oldLabel.replaceWith(buildNoteLabel(caption.midi));
   });
 }
 
@@ -575,7 +718,7 @@ function startNoteRecord(midi) {
   bar.className = "note-event-bar";
   event.append(label, bar);
   noteTimeline.appendChild(event);
-  const record = { startedAt: performance.now(), bar, event };
+  const record = { startedAt: performance.now(), bar, event, caption: addCaptionNote(midi) };
   activeNoteRecords.set(midi, record);
   updateNoteRecordWidth(record);
   noteTimeline.scrollTop = noteTimeline.scrollHeight;
@@ -586,6 +729,10 @@ function finishNoteRecord(midi) {
   if (!record) return;
   record.endedAt = performance.now();
   record.event.classList.remove("active");
+  if (record.caption) {
+    record.caption.endedAt = record.endedAt;
+    record.caption.event.classList.remove("active");
+  }
   updateNoteRecordWidth(record, record.endedAt);
   activeNoteRecords.delete(midi);
 }
@@ -599,6 +746,7 @@ function updateActiveNoteRecords() {
 document.getElementById("clear-notes").addEventListener("click", () => {
   activeNoteRecords.clear();
   noteTimeline.replaceChildren();
+  clearCaptionNotes();
   noteReferenceMidi = null;
   noteReferenceOctave = null;
 });
@@ -888,19 +1036,44 @@ function buildKeySelector() {
 
 const numberToggle = document.getElementById("number-toggle");
 const colorToggle = document.getElementById("color-toggle");
+const captionToggle = document.getElementById("caption-toggle");
+const settingsToggle = document.getElementById("settings-toggle");
 const savedNumbers = loadStoredBoolean(NUMBER_STORAGE_KEY);
 const savedColors = loadStoredBoolean(COLOR_STORAGE_KEY);
+const savedCaption = loadStoredBoolean(CAPTION_STORAGE_KEY);
 document.body.classList.toggle("show-numbers", savedNumbers);
 document.body.classList.toggle("show-degree-colors", savedColors);
+document.body.classList.toggle("show-landscape-caption", savedCaption);
 numberToggle.classList.toggle("active", savedNumbers);
 colorToggle.classList.toggle("active", savedColors);
+captionToggle.classList.toggle("active", savedCaption);
 numberToggle.setAttribute("aria-pressed", String(savedNumbers));
 colorToggle.setAttribute("aria-pressed", String(savedColors));
+captionToggle.setAttribute("aria-pressed", String(savedCaption));
+
+function updateSettingsState(button, showing) {
+  button.querySelector(".settings-state").textContent = showing ? "开" : "关";
+}
+updateSettingsState(numberToggle, savedNumbers);
+updateSettingsState(colorToggle, savedColors);
+updateSettingsState(captionToggle, savedCaption);
+
+settingsToggle.addEventListener("click", (event) => {
+  const open = document.body.classList.toggle("settings-open");
+  event.currentTarget.setAttribute("aria-expanded", String(open));
+});
+document.addEventListener("click", (event) => {
+  if (!event.target.closest("#settings-menu")) {
+    document.body.classList.remove("settings-open");
+    settingsToggle.setAttribute("aria-expanded", "false");
+  }
+});
 
 numberToggle.addEventListener("click", (event) => {
   const showing = document.body.classList.toggle("show-numbers");
   event.currentTarget.classList.toggle("active", showing);
   event.currentTarget.setAttribute("aria-pressed", String(showing));
+  updateSettingsState(event.currentTarget, showing);
   savePreference(NUMBER_STORAGE_KEY, showing);
 });
 
@@ -908,7 +1081,17 @@ colorToggle.addEventListener("click", (event) => {
   const showing = document.body.classList.toggle("show-degree-colors");
   event.currentTarget.classList.toggle("active", showing);
   event.currentTarget.setAttribute("aria-pressed", String(showing));
+  updateSettingsState(event.currentTarget, showing);
   savePreference(COLOR_STORAGE_KEY, showing);
+});
+
+captionToggle.addEventListener("click", (event) => {
+  const showing = document.body.classList.toggle("show-landscape-caption");
+  event.currentTarget.classList.toggle("active", showing);
+  event.currentTarget.setAttribute("aria-pressed", String(showing));
+  updateSettingsState(event.currentTarget, showing);
+  savePreference(CAPTION_STORAGE_KEY, showing);
+  if (!showing) clearCaptionNotes();
 });
 
 
@@ -918,6 +1101,7 @@ updateKeyboardMetrics();
 buildKeyboard();
 updateNotationLabels();
 updateActiveNoteRecords();
+updateCaptionNotes();
 
 // 滚动到中央C（C4 = MIDI 60）居中
 function centerMiddleC() {
