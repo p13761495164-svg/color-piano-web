@@ -305,11 +305,7 @@
     .caption-note {
       position: absolute;
       top: 6px;
-      display: flex;
-      height: 44px;
-      flex-direction: column;
-      align-items: center;
-      justify-content: flex-end;
+      height: 24px;
       color: #333;
       font-size: 12px;
       font-weight: 700;
@@ -318,19 +314,32 @@
     }
     .caption-note .note-event-label {
       display: flex;
-      height: 23px;
-      min-width: 14px;
+      position: absolute;
+      top: 0;
+      left: 5px;
+      z-index: 1;
+      height: 22px;
+      min-width: 12px;
       flex-direction: column;
       align-items: center;
       justify-content: center;
-      line-height: 12px;
+      color: #fff;
+      line-height: 10px;
     }
     .caption-note-bar {
-      height: 13px;
+      position: relative;
+      display: block;
+      height: 22px;
       min-width: 14px;
       border-radius: 4px;
       background: #c79a63;
       box-shadow: inset 0 -1px 0 rgb(100 60 20 / 18%);
+    }
+    .caption-note .octave-mark {
+      height: 6px;
+      color: rgb(255 255 255 / 80%);
+      font-size: 7px;
+      line-height: 6px;
     }
     .caption-note.active .caption-note-bar { background: #a86d35; }
   }
@@ -647,9 +656,9 @@ function addCaptionNote(midi) {
   const event = document.createElement("div");
   event.className = "caption-note active";
   event.dataset.midi = String(midi);
-  event.append(buildNoteLabel(midi));
   const bar = document.createElement("span");
   bar.className = "caption-note-bar";
+  bar.append(buildNoteLabel(midi));
   event.append(bar);
   captionTrack.appendChild(event);
   const caption = { startedAt: performance.now(), endedAt: null, event, bar, midi };
